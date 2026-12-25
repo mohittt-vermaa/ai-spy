@@ -7,7 +7,7 @@ import { AgentOrchestrator } from '../services/AgentOrchestrator.js';
 import { ConfigManager } from '../services/ConfigManager.js';
 import { ProjectManager } from '../services/ProjectManager.js';
 import { TelemetryServer } from '../services/TelemetryServer.js';
-import { AppConfig, AgentConfig, Project, Task, Agent, AgentActivity, AIProvider, ProviderConfig, AgentProviderConfig } from '../../shared/types.js';
+import { AppConfig, AgentConfig, Task, AIProvider, ProviderConfig, AgentProviderConfig, OfficeMap } from '../../shared/types.js';
 
 export function setupIpcHandlers(
   orchestrator: AgentOrchestrator,
@@ -156,7 +156,7 @@ export function setupIpcHandlers(
   });
 
   // Office map handlers
-  ipcMain.handle('office:load-map', async (_event, mapData: any) => {
+  ipcMain.handle('office:load-map', async (_event, mapData: OfficeMap) => {
     orchestrator.setOfficeMap(mapData);
     return true;
   });
@@ -182,7 +182,13 @@ export function setupIpcHandlers(
 
   ipcMain.handle('fs:list-dir', async (_event, dirPath: string) => {
     const fs = await import('fs/promises');
-    return fs.readdir(dirPath, { withFileTypes: true });
+    const entries = await fs.readdir(dirPath, { withFileTypes: true });
+    return entries.map((entry) => ({
+      name: entry.name,
+      isDirectory: entry.isDirectory(),
+      isFile: entry.isFile(),
+      isSymbolicLink: entry.isSymbolicLink(),
+    }));
   });
 
   // System handlers

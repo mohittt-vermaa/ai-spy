@@ -5,7 +5,7 @@
 import { spawn, ChildProcess } from 'child_process';
 import { join } from 'path';
 import { EventEmitter } from 'events';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'node:crypto';
 import { ConfigManager } from './ConfigManager.js';
 import { ProjectManager } from './ProjectManager.js';
 import {
@@ -14,10 +14,10 @@ import {
   AgentRole,
   Position,
   AgentActivity,
-  ActivityType,
   AgentConfig,
   TelemetryEvent,
   AIProvider,
+  OfficeMap,
   AgentProviderConfig,
   ProviderConfig,
 } from '../../shared/types.js';
@@ -32,7 +32,7 @@ export class AgentOrchestrator extends EventEmitter {
   private configManager: ConfigManager;
   private projectManager: ProjectManager;
   private agents: Map<string, AgentProcess> = new Map();
-  private officeMap: any = null;
+  private officeMap: OfficeMap | null = null;
   private telemetryCallbacks: Set<(event: TelemetryEvent) => void> = new Set();
 
   // Office layout constants
@@ -124,7 +124,7 @@ export class AgentOrchestrator extends EventEmitter {
   }
 
   async startAllAgents(): Promise<void> {
-    for (const [id, agentProcess] of this.agents) {
+    for (const id of this.agents.keys()) {
       await this.startAgent(id);
     }
   }
@@ -320,9 +320,10 @@ export class AgentOrchestrator extends EventEmitter {
     // Look for structured output from Claude Code
     // Format: [MISSION_CONTROL] {type: "...", data: {...}}
     const match = line.match(/\[MISSION_CONTROL\]\s*(\{.*\})/);
-    if (match) {
+    const payload = match?.[1];
+    if (payload) {
       try {
-        const event = JSON.parse(match[1]) as TelemetryEvent;
+        const event = JSON.parse(payload) as TelemetryEvent;
         event.agentId = agentId;
         event.timestamp = Date.now();
         this.emitTelemetry(event);
@@ -456,7 +457,7 @@ export class AgentOrchestrator extends EventEmitter {
 
   addActivity(agentId: string, activity: Omit<AgentActivity, 'id' | 'agentId' | 'timestamp'>): void {
     const newActivity: AgentActivity = {
-      id: uuidv4(),
+      id: randomUUID(),
       agentId,
       ...activity,
       timestamp: Date.now(),
@@ -480,11 +481,11 @@ export class AgentOrchestrator extends EventEmitter {
     this.emit('telemetry', event);
   }
 
-  setOfficeMap(map: any): void {
+  setOfficeMap(map: OfficeMap): void {
     this.officeMap = map;
   }
 
-  getOfficeMap(): any {
+  getOfficeMap(): OfficeMap | null {
     return this.officeMap;
   }
 

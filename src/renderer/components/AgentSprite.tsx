@@ -3,20 +3,20 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Agent, Position } from '../../shared/types';
+import type { Agent, OfficeMap, Position } from '../../shared/types';
 
 interface AgentSpriteProps {
   agent: Agent;
   position: Position;
   scale: number;
-  officeMap: any;
+  officeMap: OfficeMap | null;
 }
 
 const FRAME_DURATION = 150; // ms per frame
 const WALK_FRAMES = 4;
 const IDLE_FRAMES = 2;
 
-export function AgentSprite({ agent, position, scale, officeMap }: AgentSpriteProps) {
+export function AgentSprite({ agent, position, scale, officeMap: _officeMap }: AgentSpriteProps) {
   const [frame, setFrame] = useState(0);
   const [direction, setDirection] = useState<'front' | 'back' | 'left' | 'right'>('front');
   const lastPositionRef = useRef(position);
@@ -66,7 +66,7 @@ export function AgentSprite({ agent, position, scale, officeMap }: AgentSpritePr
     ctx.clearRect(0, 0, width, height);
 
     drawAgent(ctx, pixelSize, frame, direction, agent);
-  }, [frame, direction, agent.state, agent.color, scale]);
+  }, [frame, direction, agent, scale]);
 
   // Calculate screen position (centered on agent's feet)
   const screenX = position.x * scale - 8 * scale;

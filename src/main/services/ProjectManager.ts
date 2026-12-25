@@ -5,9 +5,9 @@
 import { readFile, writeFile, mkdir, readdir } from 'fs/promises';
 import { join } from 'path';
 import { existsSync } from 'fs';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'node:crypto';
 import { ConfigManager } from './ConfigManager.js';
-import { Project, Task, TaskStatus, TaskPriority } from '../../shared/types.js';
+import { Project, Task, TaskStatus } from '../../shared/types.js';
 
 export class ProjectManager {
   private configManager: ConfigManager;
@@ -28,7 +28,7 @@ export class ProjectManager {
 
   async createProject(name: string, path: string, description: string = ''): Promise<Project> {
     const project: Project = {
-      id: uuidv4(),
+      id: randomUUID(),
       name,
       path,
       description,
@@ -110,7 +110,7 @@ export class ProjectManager {
 
     const newTask: Task = {
       ...task,
-      id: uuidv4(),
+      id: randomUUID(),
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
@@ -127,9 +127,21 @@ export class ProjectManager {
     const index = project.tasks.findIndex((t) => t.id === taskId);
     if (index === -1) return null;
 
-    project.tasks[index] = { ...project.tasks[index], ...updates, updatedAt: Date.now() };
+    const existing = project.tasks[index];
+    if (!existing) return null;
+    const cleanUpdates = Object.fromEntries(
+      Object.entries(updates).filter(([, value]) => value !== undefined),
+    ) as Partial<Task>;
+    const updated: Task = {
+      ...existing,
+      ...cleanUpdates,
+      id: existing.id,
+      createdAt: existing.createdAt,
+      updatedAt: Date.now(),
+    };
+    project.tasks[index] = updated;
     await this.saveProject(project);
-    return project.tasks[index];
+    return updated;
   }
 
   async deleteTask(projectId: string, taskId: string): Promise<boolean> {

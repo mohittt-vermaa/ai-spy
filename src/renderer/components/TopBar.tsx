@@ -15,7 +15,7 @@ interface TopBarProps {
 
 export function TopBar({ config, currentProject, onNewProject, onSettings, onToggleSidebar }: TopBarProps) {
   const [showProjectDropdown, setShowProjectDropdown] = useState(false);
-  const [projects, setProjects] = useState<Project[]>([]);
+  const [projects] = useState<Project[]>([]);
 
   return (
     <header className="top-bar" style={{

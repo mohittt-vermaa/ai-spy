@@ -14,11 +14,8 @@ interface TaskBoardProps {
   onAssignTask: (taskId: string, agentId: string | null) => void;
 }
 
-export function TaskBoard({ project, agents, onAddTask, onUpdateTask, onMoveTask, onAssignTask }: TaskBoardProps) {
-  const [showAddTask, setShowAddTask] = useState(false);
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newTaskDesc, setNewTaskDesc] = useState('');
-  const [newTaskPriority, setNewTaskPriority] = useState<Task['priority']>('medium');
+export function TaskBoard({ project, agents, onAddTask: _onAddTask, onUpdateTask, onMoveTask, onAssignTask }: TaskBoardProps) {
+  const [_showAddTask, setShowAddTask] = useState(false);
 
   const columns: { id: TaskStatus; title: string; color: string }[] = [
     { id: 'todo', title: 'To Do', color: '#64748b' },
@@ -148,10 +145,10 @@ function TaskColumn({
   onDragStart, 
   onDragOver, 
   onDrop, 
-  onMoveTask, 
-  onAssignTask, 
-  onUpdateTask 
-}: { 
+  onMoveTask: _onMoveTask,
+  onAssignTask,
+  onUpdateTask
+}: {
   column: { id: TaskStatus; title: string; color: string };
   tasks: Task[];
   agents: Agent[];
@@ -242,13 +239,13 @@ function TaskColumn({
   );
 }
 
-function TaskCard({ 
-  task, 
-  agents, 
-  columnColor, 
-  onDragStart, 
-  onAssignTask, 
-  onUpdateTask 
+function TaskCard({
+  task,
+  agents,
+  columnColor: _columnColor,
+  onDragStart,
+  onAssignTask,
+  onUpdateTask: _onUpdateTask
 }: { 
   task: Task;
   agents: Agent[];
@@ -257,7 +254,6 @@ function TaskCard({
   onAssignTask: (taskId: string, agentId: string | null) => void;
   onUpdateTask: (taskId: string, updates: Partial<Task>) => void;
 }) {
-  const [showAssignee, setShowAssignee] = useState(false);
   const assignee = agents.find(a => a.id === task.assignee);
 
   const priorityColors = {

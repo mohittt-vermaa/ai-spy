@@ -3,7 +3,7 @@
  * Handles window management, Claude Code integration, and agent orchestration
  */
 
-import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron';
+import { app, BrowserWindow, shell } from 'electron';
 import { join } from 'path';
 import { AgentOrchestrator } from './services/AgentOrchestrator.js';
 import { TelemetryServer } from './services/TelemetryServer.js';

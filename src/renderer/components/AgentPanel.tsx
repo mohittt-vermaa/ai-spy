@@ -4,7 +4,6 @@
 
 import React, { useState, useMemo } from 'react';
 import { Agent, Task, AgentState } from '../../shared/types';
-import { useElectronAPI } from '../hooks/useElectronAPI';
 
 interface AgentPanelProps {
   agents: Agent[];
@@ -18,22 +17,19 @@ interface AgentPanelProps {
 export function AgentPanel({ 
   agents, 
   selectedAgentId, 
-  onSelectAgent, 
+  onSelectAgent: _onSelectAgent,
   tasks, 
-  onAssignTask, 
+  onAssignTask: _onAssignTask,
   onSendMessage 
 }: AgentPanelProps) {
   const [messageInput, setMessageInput] = useState('');
+  const [now] = useState(() => Date.now());
 
   const selectedAgent = useMemo(() => 
     agents.find(a => a.id === selectedAgentId), 
     [agents, selectedAgentId]
   );
 
-  const unassignedTasks = useMemo(() => 
-    tasks.filter(t => !t.assignee && t.status === 'todo'),
-    [tasks]
-  );
 
   const agentTasks = useMemo(() => 
     tasks.filter(t => t.assignee === selectedAgentId),
@@ -169,7 +165,7 @@ export function AgentPanel({
       }}>
         <StatItem label="Tasks" value={agentTasks.length} color="#00d9ff" />
         <StatItem label="Progress" value={`${selectedAgent.taskProgress}%`} color="#f8b500" />
-        <StatItem label="Active" value={formatDuration(Date.now() - selectedAgent.lastActivity)} color="#00ff88" />
+        <StatItem label="Active" value={formatDuration(now - selectedAgent.lastActivity)} color="#00ff88" />
       </div>
 
       {/* Current Task */}
