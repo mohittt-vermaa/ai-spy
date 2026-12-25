@@ -249,3 +249,79 @@ export interface TerminalDimensions {
   width: number;
   height: number;
 }
+/** Plain directory entry returned over IPC (Dirent methods do not survive IPC). */
+export interface DirectoryEntry {
+  name: string;
+  isDirectory: boolean;
+  isFile: boolean;
+  isSymbolicLink: boolean;
+}
+
+/** Single source of truth for the preload/renderer bridge. */
+export interface ElectronAPI {
+  config: {
+    get: () => Promise<AppConfig>;
+    update: (updates: Partial<AppConfig>) => Promise<AppConfig>;
+    updateOffice: (updates: Partial<AppConfig['office']>) => Promise<AppConfig>;
+    updateClaude: (updates: Partial<AppConfig['claude']>) => Promise<AppConfig>;
+    updateUI: (updates: Partial<AppConfig['ui']>) => Promise<AppConfig>;
+  };
+  providers: {
+    getAll: () => Promise<ProviderConfigMap>;
+    get: (provider: AIProvider) => Promise<ProviderConfig>;
+    update: (provider: AIProvider, updates: Partial<ProviderConfig>) => Promise<ProviderConfig>;
+  };
+  agents: {
+    getAll: () => Promise<Agent[]>;
+    get: (agentId: string) => Promise<Agent | undefined>;
+    add: (agent: AgentConfig) => Promise<Agent[]>;
+    remove: (agentId: string) => Promise<Agent[]>;
+    update: (agentId: string, updates: Partial<AgentConfig>) => Promise<Agent | undefined>;
+    start: (agentId: string, task?: string) => Promise<boolean>;
+    stop: (agentId: string) => Promise<boolean>;
+    startAll: () => Promise<boolean>;
+    stopAll: () => Promise<boolean>;
+    updateProvider: (agentId: string, provider: AIProvider, providerConfig: AgentProviderConfig) => Promise<Agent | undefined>;
+    onUpdate: (callback: (agent: Agent) => void) => () => void;
+    onActivity: (callback: (activity: AgentActivity) => void) => () => void;
+  };
+  projects: {
+    getAll: () => Promise<Project[]>;
+    getCurrent: () => Promise<Project | null>;
+    create: (name: string, path: string, description?: string) => Promise<Project>;
+    load: (projectId: string) => Promise<Project | null>;
+    delete: (projectId: string) => Promise<boolean>;
+    selectFolder: () => Promise<string | null>;
+  };
+  tasks: {
+    add: (projectId: string, task: Omit<Task, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Task>;
+    update: (projectId: string, taskId: string, updates: Partial<Task>) => Promise<Task | null>;
+    delete: (projectId: string, taskId: string) => Promise<boolean>;
+    move: (projectId: string, taskId: string, status: Task['status']) => Promise<Task | null>;
+    assign: (projectId: string, taskId: string, agentId: string | null) => Promise<Task | null>;
+  };
+  office: {
+    loadMap: (mapData: OfficeMap) => Promise<boolean>;
+    getMap: () => Promise<OfficeMap | null>;
+  };
+  telemetry: {
+    getPort: () => Promise<number>;
+    getClients: () => Promise<number>;
+    onTelemetry: (callback: (event: TelemetryEvent) => void) => () => void;
+  };
+  fs: {
+    readFile: (filePath: string) => Promise<string>;
+    writeFile: (filePath: string, content: string) => Promise<boolean>;
+    listDir: (dirPath: string) => Promise<DirectoryEntry[]>;
+  };
+  system: {
+    openExternal: (url: string) => Promise<boolean>;
+    showItemInFolder: (filePath: string) => Promise<boolean>;
+  };
+  window: {
+    minimize: () => void;
+    maximize: () => void;
+    close: () => void;
+    onClose: (callback: () => void) => () => void;
+  };
+}

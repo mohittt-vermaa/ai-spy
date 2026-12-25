@@ -12,8 +12,6 @@ import {
   OfficeConfig,
   ClaudeConfig,
   UIConfig,
-  AgentRole,
-  AgentAvatar,
   ProviderConfig,
   ProviderConfigMap,
   AgentProviderConfig,
@@ -241,8 +239,12 @@ export class ConfigManager {
 
   updateAgent(agentId: string, updates: Partial<AgentConfig>): void {
     const index = this.config.agents.findIndex((a) => a.id === agentId);
-    if (index !== -1) {
-      this.config.agents[index] = { ...this.config.agents[index], ...updates };
+    const existing = this.config.agents[index];
+    if (existing) {
+      const cleanUpdates = Object.fromEntries(
+        Object.entries(updates).filter(([, value]) => value !== undefined),
+      ) as Partial<AgentConfig>;
+      this.config.agents[index] = { ...existing, ...cleanUpdates, id: existing.id };
     }
   }
 
@@ -268,10 +270,10 @@ export class ConfigManager {
   }
 
   updateAgentProvider(agentId: string, provider: AIProvider, providerConfig: AgentProviderConfig): void {
-    const index = this.config.agents.findIndex((a) => a.id === agentId);
-    if (index !== -1) {
-      this.config.agents[index].provider = provider;
-      this.config.agents[index].providerConfig = providerConfig;
+    const agent = this.config.agents.find((a) => a.id === agentId);
+    if (agent) {
+      agent.provider = provider;
+      agent.providerConfig = providerConfig;
     }
   }
 

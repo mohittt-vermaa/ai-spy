@@ -3,76 +3,7 @@
  */
 
 import { contextBridge, ipcRenderer } from 'electron';
-import type { AppConfig, Agent, AgentConfig, Project, Task, AgentActivity, TelemetryEvent, AgentState, Position, AIProvider, ProviderConfig, ProviderConfigMap, AgentProviderConfig } from '../shared/types.js';
-
-// Type definitions for the API
-interface ElectronAPI {
-  config: {
-    get: () => Promise<AppConfig>;
-    update: (updates: Partial<AppConfig>) => Promise<AppConfig>;
-    updateOffice: (updates: Partial<AppConfig['office']>) => Promise<AppConfig>;
-    updateClaude: (updates: Partial<AppConfig['claude']>) => Promise<AppConfig>;
-    updateUI: (updates: Partial<AppConfig['ui']>) => Promise<AppConfig>;
-  };
-  providers: {
-    getAll: () => Promise<ProviderConfigMap>;
-    get: (provider: AIProvider) => Promise<ProviderConfig>;
-    update: (provider: AIProvider, updates: Partial<ProviderConfig>) => Promise<ProviderConfig>;
-  };
-  agents: {
-    getAll: () => Promise<Agent[]>;
-    get: (agentId: string) => Promise<Agent | undefined>;
-    add: (agent: AgentConfig) => Promise<Agent[]>;
-    remove: (agentId: string) => Promise<Agent[]>;
-    update: (agentId: string, updates: Partial<AgentConfig>) => Promise<Agent | undefined>;
-    start: (agentId: string, task?: string) => Promise<boolean>;
-    stop: (agentId: string) => Promise<boolean>;
-    startAll: () => Promise<boolean>;
-    stopAll: () => Promise<boolean>;
-    updateProvider: (agentId: string, provider: AIProvider, providerConfig: AgentProviderConfig) => Promise<Agent | undefined>;
-    onUpdate: (callback: (agent: Agent) => void) => () => void;
-    onActivity: (callback: (activity: AgentActivity) => void) => () => void;
-  };
-  projects: {
-    getAll: () => Promise<Project[]>;
-    getCurrent: () => Promise<Project | null>;
-    create: (name: string, path: string, description?: string) => Promise<Project>;
-    load: (projectId: string) => Promise<Project | null>;
-    delete: (projectId: string) => Promise<boolean>;
-    selectFolder: () => Promise<string | null>;
-  };
-  tasks: {
-    add: (projectId: string, task: Omit<Task, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Task>;
-    update: (projectId: string, taskId: string, updates: Partial<Task>) => Promise<Task | null>;
-    delete: (projectId: string, taskId: string) => Promise<boolean>;
-    move: (projectId: string, taskId: string, status: Task['status']) => Promise<Task | null>;
-    assign: (projectId: string, taskId: string, agentId: string | null) => Promise<Task | null>;
-  };
-  office: {
-    loadMap: (mapData: any) => Promise<boolean>;
-    getMap: () => Promise<any>;
-  };
-  telemetry: {
-    getPort: () => Promise<number>;
-    getClients: () => Promise<number>;
-    onTelemetry: (callback: (event: TelemetryEvent) => void) => () => void;
-  };
-  fs: {
-    readFile: (filePath: string) => Promise<string>;
-    writeFile: (filePath: string, content: string) => Promise<boolean>;
-    listDir: (dirPath: string) => Promise<any[]>;
-  };
-  system: {
-    openExternal: (url: string) => Promise<boolean>;
-    showItemInFolder: (filePath: string) => Promise<boolean>;
-  };
-  window: {
-    minimize: () => void;
-    maximize: () => void;
-    close: () => void;
-    onClose: (callback: () => void) => () => void;
-  };
-}
+import type { Agent, AgentActivity, ElectronAPI, TelemetryEvent } from '../shared/types.js';
 
 const electronAPI: ElectronAPI = {
   config: {
@@ -99,12 +30,12 @@ const electronAPI: ElectronAPI = {
     stopAll: () => ipcRenderer.invoke('agents:stop-all'),
     updateProvider: (agentId, provider, providerConfig) => ipcRenderer.invoke('agents:update-provider', agentId, provider, providerConfig),
     onUpdate: (callback) => {
-      const handler = (_event: any, agent: Agent) => callback(agent);
+      const handler = (_event: unknown, agent: Agent) => callback(agent);
       ipcRenderer.on('agent-update', handler);
       return () => ipcRenderer.off('agent-update', handler);
     },
     onActivity: (callback) => {
-      const handler = (_event: any, activity: AgentActivity) => callback(activity);
+      const handler = (_event: unknown, activity: AgentActivity) => callback(activity);
       ipcRenderer.on('activity', handler);
       return () => ipcRenderer.off('activity', handler);
     },
@@ -132,7 +63,7 @@ const electronAPI: ElectronAPI = {
     getPort: () => ipcRenderer.invoke('telemetry:get-port'),
     getClients: () => ipcRenderer.invoke('telemetry:get-clients'),
     onTelemetry: (callback) => {
-      const handler = (_event: any, event: TelemetryEvent) => callback(event);
+      const handler = (_event: unknown, event: TelemetryEvent) => callback(event);
       ipcRenderer.on('telemetry', handler);
       return () => ipcRenderer.off('telemetry', handler);
     },

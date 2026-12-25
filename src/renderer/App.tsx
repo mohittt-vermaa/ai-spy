@@ -31,27 +31,8 @@ export function App() {
   const [showAddAgent, setShowAddAgent] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // Load initial data
-  useEffect(() => {
-    loadData();
-    
-    // Subscribe to agent updates
-    const unsubAgent = api.agents.onUpdate((agent) => {
-      setAgents(prev => prev.map(a => a.id === agent.id ? agent : a));
-    });
-    
-    // Subscribe to activities
-    const unsubActivity = api.agents.onActivity((activity) => {
-      setActivities(prev => [activity, ...prev].slice(0, 100));
-    });
-    
-    return () => {
-      unsubAgent();
-      unsubActivity();
-    };
-  }, [api]);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const [cfg, agts, projs, currProj, provs] = await Promise.all([
         api.config.get(),
@@ -71,7 +52,30 @@ export function App() {
       console.error('Failed to load data:', error);
       setLoading(false);
     }
-  };
+  }, [api]);
+
+  // Load initial data
+  useEffect(() => {
+    // Initial load from the Electron IPC boundary; state updates happen after await.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadData();
+
+    // Subscribe to agent updates
+    const unsubAgent = api.agents.onUpdate((agent) => {
+      setAgents(prev => prev.map(a => a.id === agent.id ? agent : a));
+    });
+
+    // Subscribe to activities
+    const unsubActivity = api.agents.onActivity((activity) => {
+      setActivities(prev => [activity, ...prev].slice(0, 100));
+    });
+
+    return () => {
+      unsubAgent();
+      unsubActivity();
+    };
+  }, [api, loadData]);
+
 
   const handleCreateProject = useCallback(async (name: string, path: string, description: string) => {
     const project = await api.projects.create(name, path, description);

@@ -17,7 +17,7 @@ interface AgentModalProps {
   currentProviderConfig: AgentProviderConfig;
 }
 
-export function AgentModal({ agentId, agent, onClose, onStart, onStop, onUpdateProvider, providers, currentProvider, currentProviderConfig }: AgentModalProps) {
+export function AgentModal({ agentId: _agentId, agent, onClose, onStart, onStop, onUpdateProvider, providers, currentProvider, currentProviderConfig }: AgentModalProps) {
   const [taskInput, setTaskInput] = useState('');
   const [sending, setSending] = useState(false);
   const [showProviderConfig, setShowProviderConfig] = useState(false);
@@ -26,6 +26,7 @@ export function AgentModal({ agentId, agent, onClose, onStart, onStop, onUpdateP
   const [providerApiKey, setProviderApiKey] = useState(currentProviderConfig.apiKey || '');
   const [providerBaseUrl, setProviderBaseUrl] = useState(currentProviderConfig.baseUrl || '');
   const [savingProvider, setSavingProvider] = useState(false);
+  const [now] = useState(() => Date.now());
 
   if (!agent) {
     return (
@@ -537,7 +538,7 @@ export function AgentModal({ agentId, agent, onClose, onStart, onStop, onUpdateP
           </div>
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: '18px', fontWeight: 700, color: '#00d9ff' }}>
-              {Date.now() - agent.lastActivity < 60000 ? 'Active' : 'Idle'}
+              {now - agent.lastActivity < 60000 ? 'Active' : 'Idle'}
             </div>
             <div style={{ fontSize: '9px', color: '#64748b', textTransform: 'uppercase' }}>
               Status

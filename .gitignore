@@ -26,3 +26,7 @@ src/**/*.js
 src/**/*.js.map
 src/**/*.d.ts
 src/**/*.d.ts.map
+# Local tooling
+coverage/
+*.tsbuildinfo
+!src/renderer/vite-env.d.ts

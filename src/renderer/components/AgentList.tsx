@@ -16,8 +16,9 @@ export function AgentList({ agents, selectedAgentId, onSelectAgent, onAgentActio
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
 
   const agentsByRole = agents.reduce((acc, agent) => {
-    if (!acc[agent.role]) acc[agent.role] = [];
-    acc[agent.role].push(agent);
+    const roleAgents = acc[agent.role] ?? [];
+    roleAgents.push(agent);
+    acc[agent.role] = roleAgents;
     return acc;
   }, {} as Record<string, Agent[]>);
 
@@ -118,7 +119,7 @@ export function AgentList({ agents, selectedAgentId, onSelectAgent, onAgentActio
         {roleOrder
           .filter(role => agentsByRole[role]?.length)
           .map(role => {
-            const roleAgents = agentsByRole[role];
+            const roleAgents = agentsByRole[role] ?? [];
             const isCollapsed = collapsedCategories.has(role);
             const workingCount = roleAgents.filter(a => a.state === 'working').length;
             const totalCount = roleAgents.length;
@@ -212,7 +213,7 @@ interface AgentListItemProps {
   getStateIcon: (state: AgentState) => string;
 }
 
-function AgentListItem({ agent, isSelected, onClick, onAction, getStateColor, getStateIcon }: AgentListItemProps) {
+function AgentListItem({ agent, isSelected, onClick, onAction: _onAction, getStateColor, getStateIcon }: AgentListItemProps) {
   const stateColor = getStateColor(agent.state);
   const stateIcon = getStateIcon(agent.state);
   
