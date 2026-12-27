@@ -4,7 +4,6 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { AgentActivity, Agent } from '../../shared/types';
-import { useElectronAPI } from '../hooks/useElectronAPI';
 
 interface ActivityFeedProps {
   activities: AgentActivity[];

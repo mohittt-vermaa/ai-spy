@@ -5,7 +5,8 @@
 import { WebSocketServer, WebSocket } from 'ws';
 import { EventEmitter } from 'events';
 import { AgentOrchestrator } from './AgentOrchestrator.js';
-import { TelemetryEvent, AgentState } from '../../shared/types.js';
+import type { TelemetryEvent, AgentState, Position } from '../../shared/types.js';
+import type { IncomingMessage } from 'node:http';
 
 interface ConnectedClient {
   ws: WebSocket;
@@ -92,7 +93,7 @@ export class TelemetryServer extends EventEmitter {
     }
   }
 
-  private handleConnection(ws: WebSocket, req: any): void {
+  private handleConnection(ws: WebSocket, _req: IncomingMessage): void {
     const client: ConnectedClient = {
       ws,
       authenticated: false,
@@ -150,7 +151,7 @@ export class TelemetryServer extends EventEmitter {
     }
   }
 
-  private handleAuth(client: ConnectedClient, payload: any): void {
+  private handleAuth(client: ConnectedClient, payload: { agentId?: string; token?: string }): void {
     // Simple authentication - in production, use proper tokens
     if (payload.agentId && payload.token === `agent-${payload.agentId}`) {
       client.agentId = payload.agentId;
@@ -163,13 +164,13 @@ export class TelemetryServer extends EventEmitter {
     }
   }
 
-  private handleAgentStatus(client: ConnectedClient, payload: any): void {
+  private handleAgentStatus(client: ConnectedClient, payload: { state?: AgentState; position?: Position; currentTask?: string; taskProgress?: number }): void {
     if (!client.authenticated || !client.agentId) return;
 
     const { state, position, currentTask, taskProgress } = payload;
     
     if (state) {
-      this.orchestrator.updateAgentState(client.agentId, state as AgentState);
+      this.orchestrator.updateAgentState(client.agentId, state);
     }
     if (position) {
       this.orchestrator.updateAgentPosition(client.agentId, position);
@@ -186,13 +187,13 @@ export class TelemetryServer extends EventEmitter {
     this.send(client, { type: 'heartbeat-ack', payload: { timestamp: Date.now() } });
   }
 
-  private send(client: ConnectedClient, message: any): void {
+  private send(client: ConnectedClient, message: unknown): void {
     if (client.ws.readyState === WebSocket.OPEN) {
       client.ws.send(JSON.stringify(message));
     }
   }
 
-  private broadcast(message: any): void {
+  private broadcast(message: unknown): void {
     const data = JSON.stringify(message);
     for (const client of this.clients) {
       if (client.ws.readyState === WebSocket.OPEN) {

@@ -1,5 +1,13 @@
 # AI Spy — Live Pixel Office for Your AI Agent Team
 
+<p>
+  <a href="https://github.com/mohittt-vermaa/ai-spy/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mohittt-vermaa/ai-spy/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Electron" src="https://img.shields.io/badge/Electron-45-47848f?logo=electron&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=111">
+  <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white">
+  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-green">
+</p>
+
 AI Spy is a desktop app that turns your AI coding agents into a living, pixel-art office.
 Each agent gets a desk, a role, and a state (idle, thinking, working, on a break), and moves
 around the office in real time as it works.
@@ -20,13 +28,13 @@ The simplest setup: paste an API key, type the model name, give the agent a role
 
 ## Requirements
 
-- Node.js 18+
+- Node.js 22.12+ and npm 10+
 - An API key for whichever provider you use (or the `claude` CLI for Claude Code)
 
 ## Getting started
 
 ```bash
-npm install
+npm ci
 npm run dev      # Vite renderer + Electron main process with hot reload
 ```
 
@@ -37,11 +45,22 @@ npm run build    # builds dist/renderer, dist/main, dist/preload
 npm start
 ```
 
-Type check:
+Full local check (ESLint, renderer + Electron main typecheck, production build):
 
 ```bash
-npm run typecheck
+npm run check
 ```
+
+CI runs the same command on every pull request and push to `main`. Electron
+packaging is separate from the compile check:
+
+```bash
+npm run build:linux   # or build:win / build:mac on the matching OS
+```
+
+Capacitor 9 is configured for optional Android/iOS shells. Native platform
+folders are generated with `npm run capacitor:add` / `npm run capacitor:ios`;
+they are not required for the desktop app.
 
 ## Adding an agent
 
@@ -69,3 +88,10 @@ src/
 ## License
 
 MIT
+
+## Security notes
+
+The renderer runs with `contextIsolation: true`, `nodeIntegration: false`, and
+`sandbox: true`; it can only reach the main process through the typed preload
+bridge in `src/shared/types.ts`. API keys stay in the local user-data config and
+must never be committed.

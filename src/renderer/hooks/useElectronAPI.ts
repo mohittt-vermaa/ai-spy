@@ -2,94 +2,23 @@
  * Hook for accessing Electron API from renderer
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AIProvider, ProviderConfig, ProviderConfigMap, AgentProviderConfig } from '../../shared/types';
-
-interface ElectronAPI {
-  config: {
-    get: () => Promise<any>;
-    update: (updates: any) => Promise<any>;
-    updateOffice: (updates: any) => Promise<any>;
-    updateClaude: (updates: any) => Promise<any>;
-    updateUI: (updates: any) => Promise<any>;
-  };
-  providers: {
-    getAll: () => Promise<ProviderConfigMap>;
-    get: (provider: AIProvider) => Promise<ProviderConfig>;
-    update: (provider: AIProvider, updates: Partial<ProviderConfig>) => Promise<ProviderConfig>;
-  };
-  agents: {
-    getAll: () => Promise<any[]>;
-    get: (agentId: string) => Promise<any>;
-    add: (agent: any) => Promise<any[]>;
-    remove: (agentId: string) => Promise<any[]>;
-    update: (agentId: string, updates: any) => Promise<any>;
-    start: (agentId: string, task?: string) => Promise<boolean>;
-    stop: (agentId: string) => Promise<boolean>;
-    startAll: () => Promise<boolean>;
-    stopAll: () => Promise<boolean>;
-    updateProvider: (agentId: string, provider: AIProvider, providerConfig: AgentProviderConfig) => Promise<any>;
-    onUpdate: (callback: (agent: any) => void) => () => void;
-    onActivity: (callback: (activity: any) => void) => () => void;
-  };
-  projects: {
-    getAll: () => Promise<any[]>;
-    getCurrent: () => Promise<any>;
-    create: (name: string, path: string, description?: string) => Promise<any>;
-    load: (projectId: string) => Promise<any>;
-    delete: (projectId: string) => Promise<boolean>;
-    selectFolder: () => Promise<string | null>;
-  };
-  tasks: {
-    add: (projectId: string, task: any) => Promise<any>;
-    update: (projectId: string, taskId: string, updates: any) => Promise<any>;
-    delete: (projectId: string, taskId: string) => Promise<boolean>;
-    move: (projectId: string, taskId: string, status: any) => Promise<any>;
-    assign: (projectId: string, taskId: string, agentId: string | null) => Promise<any>;
-  };
-  office: {
-    loadMap: (mapData: any) => Promise<boolean>;
-    getMap: () => Promise<any>;
-  };
-  telemetry: {
-    getPort: () => Promise<number>;
-    getClients: () => Promise<number>;
-    onTelemetry: (callback: (event: any) => void) => () => void;
-  };
-  fs: {
-    readFile: (filePath: string) => Promise<string>;
-    writeFile: (filePath: string, content: string) => Promise<boolean>;
-    listDir: (dirPath: string) => Promise<any[]>;
-  };
-  system: {
-    openExternal: (url: string) => Promise<boolean>;
-    showItemInFolder: (filePath: string) => Promise<boolean>;
-  };
-  window: {
-    minimize: () => void;
-    maximize: () => void;
-    close: () => void;
-    onClose: (callback: () => void) => () => void;
-  };
-}
+import { useEffect, useState } from 'react';
+import type { Agent, AppConfig, ElectronAPI, ProviderConfig, ProviderConfigMap } from '../../shared/types';
 
 export function useElectronAPI(): ElectronAPI {
-  const [api, setApi] = useState<ElectronAPI | null>(null);
+  const [api, setApi] = useState<ElectronAPI | null>(() => window.electronAPI ?? null);
 
   useEffect(() => {
-    if (window.electronAPI) {
-      setApi(window.electronAPI);
-    } else {
-      // Wait for preload to be ready
-      const checkApi = setInterval(() => {
-        if (window.electronAPI) {
-          setApi(window.electronAPI);
-          clearInterval(checkApi);
-        }
-      }, 50);
-      return () => clearInterval(checkApi);
-    }
-  }, []);
+    if (api) return;
+    // Wait for preload to be ready
+    const checkApi = setInterval(() => {
+      if (window.electronAPI) {
+        setApi(window.electronAPI);
+        clearInterval(checkApi);
+      }
+    }, 50);
+    return () => clearInterval(checkApi);
+  }, [api]);
 
   // Return a mock API if not ready (for development)
   if (!api) {
@@ -100,12 +29,12 @@ export function useElectronAPI(): ElectronAPI {
 }
 
 function createMockAPI(): ElectronAPI {
-  const mockAgents = [
-    { id: 'pm-1', name: 'Nova', role: 'project-manager', state: 'idle', position: { x: 100, y: 150 }, color: '#ff6b6b', currentTask: null, taskProgress: 0, avatar: { front: '', back: '', left: '', right: '', portrait: '' } },
-    { id: 'se-1', name: 'Codex', role: 'software-engineer', state: 'working', position: { x: 300, y: 150 }, color: '#4ecdc4', currentTask: 'Implementing auth module', taskProgress: 45, avatar: { front: '', back: '', left: '', right: '', portrait: '' } },
-    { id: 'ux-1', name: 'Pixel', role: 'ui-ux-designer', state: 'thinking', position: { x: 500, y: 150 }, color: '#ffe66d', currentTask: 'Designing dashboard', taskProgress: 20, avatar: { front: '', back: '', left: '', right: '', portrait: '' } },
-    { id: 'qa-1', name: 'Check', role: 'qa-tester', state: 'idle', position: { x: 700, y: 150 }, color: '#95e1d3', currentTask: null, taskProgress: 0, avatar: { front: '', back: '', left: '', right: '', portrait: '' } },
-    { id: 'po-1', name: 'Vision', role: 'product-owner', state: 'meeting', position: { x: 900, y: 150 }, color: '#dda0dd', currentTask: 'Sprint planning', taskProgress: 0, avatar: { front: '', back: '', left: '', right: '', portrait: '' } },
+  const mockAgents: Agent[] = [
+    { id: 'pm-1', name: 'Nova', role: 'project-manager' as const, state: 'idle' as const, position: { x: 100, y: 150 }, color: '#ff6b6b', currentTask: null, taskProgress: 0, description: '', personality: '', provider: 'claude', targetPosition: null, lastActivity: Date.now(), providerConfig: {}, avatar: { front: '', back: '', left: '', right: '', portrait: '' } },
+    { id: 'se-1', name: 'Codex', role: 'software-engineer' as const, state: 'working' as const, position: { x: 300, y: 150 }, color: '#4ecdc4', currentTask: 'Implementing auth module', taskProgress: 45, description: '', personality: '', provider: 'claude', targetPosition: null, lastActivity: Date.now(), providerConfig: {}, avatar: { front: '', back: '', left: '', right: '', portrait: '' } },
+    { id: 'ux-1', name: 'Pixel', role: 'ui-ux-designer' as const, state: 'thinking' as const, position: { x: 500, y: 150 }, color: '#ffe66d', currentTask: 'Designing dashboard', taskProgress: 20, description: '', personality: '', provider: 'claude', targetPosition: null, lastActivity: Date.now(), providerConfig: {}, avatar: { front: '', back: '', left: '', right: '', portrait: '' } },
+    { id: 'qa-1', name: 'Check', role: 'qa-tester' as const, state: 'idle' as const, position: { x: 700, y: 150 }, color: '#95e1d3', currentTask: null, taskProgress: 0, description: '', personality: '', provider: 'claude', targetPosition: null, lastActivity: Date.now(), providerConfig: {}, avatar: { front: '', back: '', left: '', right: '', portrait: '' } },
+    { id: 'po-1', name: 'Vision', role: 'product-owner' as const, state: 'meeting', position: { x: 900, y: 150 }, color: '#dda0dd', currentTask: 'Sprint planning', taskProgress: 0, description: '', personality: '', provider: 'claude', targetPosition: null, lastActivity: Date.now(), providerConfig: {}, avatar: { front: '', back: '', left: '', right: '', portrait: '' } },
   ];
 
   const mockProviders: ProviderConfigMap = {
@@ -116,13 +45,15 @@ function createMockAPI(): ElectronAPI {
       custom: { name: 'Custom (OpenAI-compatible)', description: 'Any OpenAI-compatible endpoint', defaultModel: '', supportsApiKey: true, apiKeyEnvVar: 'CUSTOM_API_KEY', configFields: ['apiKey', 'model', 'baseUrl'] },
     };
 
+  const mockConfig: AppConfig = { office: { mapId: 'default', theme: 'cyberpunk', highlightColor: '#00ff88' }, agents: [], providers: mockProviders, claude: { executable: 'claude', workspacePath: '', autoStart: false, telemetryPort: 8765 }, ui: { pixelScale: 2, showGrid: false, animationSpeed: 1.0, theme: 'dark' } };
+
   return {
     config: {
-      get: () => Promise.resolve({ office: { mapId: 'default', theme: 'cyberpunk', highlightColor: '#00ff88' }, agents: [], providers: mockProviders, claude: { executable: 'claude', workspacePath: '', autoStart: false, telemetryPort: 8765 }, ui: { pixelScale: 2, showGrid: false, animationSpeed: 1.0, theme: 'dark' } }),
-      update: (u) => Promise.resolve(u),
-      updateOffice: (u) => Promise.resolve(u),
-      updateClaude: (u) => Promise.resolve(u),
-      updateUI: (u) => Promise.resolve(u),
+      get: () => Promise.resolve(mockConfig),
+      update: (u) => Promise.resolve({ ...mockConfig, ...u }),
+      updateOffice: (u) => Promise.resolve({ ...mockConfig, office: { ...mockConfig.office, ...u } }),
+      updateClaude: (u) => Promise.resolve({ ...mockConfig, claude: { ...mockConfig.claude, ...u } }),
+      updateUI: (u) => Promise.resolve({ ...mockConfig, ui: { ...mockConfig.ui, ...u } }),
     },
     providers: {
       getAll: () => Promise.resolve(mockProviders),
@@ -132,31 +63,31 @@ function createMockAPI(): ElectronAPI {
     agents: {
       getAll: () => Promise.resolve(mockAgents),
       get: (id) => Promise.resolve(mockAgents.find(a => a.id === id)),
-      add: (a) => Promise.resolve([...mockAgents, a]),
+      add: (a) => Promise.resolve([...mockAgents, { ...a, avatar: a.avatarPaths, position: { x: 0, y: 0 }, targetPosition: null, state: 'idle' as const, currentTask: null, taskProgress: 0, lastActivity: Date.now(), color: '#ffffff' }]),
       remove: (id) => Promise.resolve(mockAgents.filter(a => a.id !== id)),
-      update: (id, u) => Promise.resolve(mockAgents.find(a => a.id === id)),
+      update: (id, u) => { const agent = mockAgents.find(a => a.id === id); return Promise.resolve(agent ? { ...agent, ...u, avatar: u.avatarPaths ?? agent.avatar } : undefined); },
       start: () => Promise.resolve(true),
       stop: () => Promise.resolve(true),
       startAll: () => Promise.resolve(true),
       stopAll: () => Promise.resolve(true),
-      updateProvider: (id, p, pc) => Promise.resolve(mockAgents.find(a => a.id === id)),
-      onUpdate: (cb) => { cb(mockAgents[1]); return () => {}; },
-      onActivity: (cb) => { return () => {}; },
+      updateProvider: (id, p, pc) => { const agent = mockAgents.find(a => a.id === id); return Promise.resolve(agent ? { ...agent, provider: p, providerConfig: pc } : undefined); },
+      onUpdate: (cb) => { const agent = mockAgents[1]; if (agent) cb(agent); return () => {}; },
+      onActivity: (_cb) => { return () => {}; },
     },
     projects: {
       getAll: () => Promise.resolve([{ id: 'proj-1', name: 'Mission Control', path: '/tmp/mission-control', description: 'AI Agent Office', agents: [], tasks: [], createdAt: Date.now(), updatedAt: Date.now() }]),
       getCurrent: () => Promise.resolve({ id: 'proj-1', name: 'Mission Control', path: '/tmp/mission-control', description: 'AI Agent Office', agents: [], tasks: [], createdAt: Date.now(), updatedAt: Date.now() }),
-      create: (n, p, d) => Promise.resolve({ id: 'new', name: n, path: p, description: d, agents: [], tasks: [], createdAt: Date.now(), updatedAt: Date.now() }),
+      create: (n, p, d) => Promise.resolve({ id: 'new', name: n, path: p, description: d ?? '', agents: [], tasks: [], createdAt: Date.now(), updatedAt: Date.now() }),
       load: () => Promise.resolve(null),
       delete: () => Promise.resolve(true),
       selectFolder: () => Promise.resolve('/tmp/test'),
     },
     tasks: {
       add: (pid, t) => Promise.resolve({ ...t, id: 'task-new', createdAt: Date.now(), updatedAt: Date.now() }),
-      update: (pid, tid, u) => Promise.resolve({ id: tid, ...u }),
+      update: (pid, tid, u) => Promise.resolve({ id: tid, title: '', description: '', status: 'todo' as const, assignee: null, createdAt: Date.now(), updatedAt: Date.now(), priority: 'medium' as const, tags: [], ...u }),
       delete: () => Promise.resolve(true),
-      move: (pid, tid, s) => Promise.resolve({ id: tid, status: s }),
-      assign: (pid, tid, aid) => Promise.resolve({ id: tid, assignee: aid }),
+      move: (pid, tid, s) => Promise.resolve({ id: tid, title: '', description: '', status: s, assignee: null, createdAt: Date.now(), updatedAt: Date.now(), priority: 'medium' as const, tags: [] }),
+      assign: (pid, tid, aid) => Promise.resolve({ id: tid, title: '', description: '', status: 'todo' as const, assignee: aid, createdAt: Date.now(), updatedAt: Date.now(), priority: 'medium' as const, tags: [] }),
     },
     office: {
       loadMap: () => Promise.resolve(true),
@@ -165,7 +96,7 @@ function createMockAPI(): ElectronAPI {
     telemetry: {
       getPort: () => Promise.resolve(8765),
       getClients: () => Promise.resolve(0),
-      onTelemetry: (cb) => () => {},
+      onTelemetry: (_cb) => () => {},
     },
     fs: {
       readFile: () => Promise.resolve(''),
@@ -180,7 +111,7 @@ function createMockAPI(): ElectronAPI {
       minimize: () => {},
       maximize: () => {},
       close: () => {},
-      onClose: (cb) => () => {},
+      onClose: (_cb) => () => {},
     },
   };
 }

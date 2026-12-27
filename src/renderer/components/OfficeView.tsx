@@ -2,54 +2,79 @@
  * OfficeView - Main pixel art office visualization with walking agents
  */
 
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Agent, Position } from '../../shared/types';
+import React, { useEffect, useRef, useState } from 'react';
+import type { Agent, AppConfig, OfficeMap, Position, Project } from '../../shared/types';
 import { AgentSprite } from './AgentSprite';
 import { RoomOverlay } from './RoomOverlay';
 
 interface OfficeViewProps {
   agents: Agent[];
-  config: any;
-  currentProject: any;
+  config: AppConfig | null;
+  currentProject: Project | null;
 }
 
-export function OfficeView({ agents, config, currentProject }: OfficeViewProps) {
+function drawDecorations(ctx: CanvasRenderingContext2D, scale: number) {
+  // Draw some pixel art decorations
+  ctx.fillStyle = '#1e2a3a';
+
+  // Plants
+  const plants = [
+    { x: 20, y: 20, size: 20 },
+    { x: 1160, y: 20, size: 20 },
+    { x: 20, y: 560, size: 16 },
+    { x: 1160, y: 560, size: 16 },
+  ];
+
+  plants.forEach(p => {
+    ctx.fillRect(p.x * scale, p.y * scale, p.size * scale, p.size * scale);
+    ctx.fillStyle = '#00ff88';
+    ctx.fillRect((p.x + 4) * scale, (p.y + 4) * scale, (p.size - 8) * scale, (p.size - 8) * scale);
+    ctx.fillStyle = '#1e2a3a';
+  });
+
+  // Water cooler
+  ctx.fillStyle = '#00aaff';
+  ctx.fillRect(1000 * scale, 380 * scale, 20 * scale, 40 * scale);
+  ctx.fillStyle = '#0088cc';
+  ctx.fillRect(1004 * scale, 384 * scale, 12 * scale, 32 * scale);
+}
+
+const DEFAULT_OFFICE_MAP: OfficeMap = {
+  id: 'default',
+  name: 'Default Office',
+  image: '',
+  width: 1200,
+  height: 600,
+  rooms: [
+    { id: 'desk-pm', name: 'PM Desk', bounds: { x: 80, y: 120, width: 80, height: 80 }, type: 'desk', color: '#ff6b6b', assignedAgents: ['pm-1'] },
+    { id: 'desk-se', name: 'SE Desk', bounds: { x: 280, y: 120, width: 80, height: 80 }, type: 'desk', color: '#4ecdc4', assignedAgents: ['se-1'] },
+    { id: 'desk-ux', name: 'UX Desk', bounds: { x: 480, y: 120, width: 80, height: 80 }, type: 'desk', color: '#ffe66d', assignedAgents: ['ux-1'] },
+    { id: 'desk-qa', name: 'QA Desk', bounds: { x: 680, y: 120, width: 80, height: 80 }, type: 'desk', color: '#95e1d3', assignedAgents: ['qa-1'] },
+    { id: 'desk-po', name: 'PO Desk', bounds: { x: 880, y: 120, width: 80, height: 80 }, type: 'desk', color: '#dda0dd', assignedAgents: ['po-1'] },
+    { id: 'meeting', name: 'Meeting Room', bounds: { x: 450, y: 250, width: 300, height: 120 }, type: 'meeting', color: '#f8b500', assignedAgents: [] },
+    { id: 'lounge', name: 'Break Room', bounds: { x: 400, y: 420, width: 400, height: 100 }, type: 'lounge', color: '#6c5ce7', assignedAgents: [] },
+    { id: 'server', name: 'Server Room', bounds: { x: 50, y: 450, width: 150, height: 80 }, type: 'server', color: '#e17055', assignedAgents: [] },
+    { id: 'whiteboard', name: 'Whiteboard', bounds: { x: 1000, y: 450, width: 150, height: 80 }, type: 'whiteboard', color: '#00cec9', assignedAgents: [] },
+  ],
+  walkableAreas: [
+    { x: 0, y: 220, width: 1200, height: 380 }, // Main floor
+    { x: 0, y: 120, width: 1200, height: 100 }, // Desk row
+  ],
+  spawnPoints: [
+    { x: 600, y: 550 }, // Main entrance
+  ],
+};
+
+export function OfficeView({ agents, config, currentProject: _currentProject }: OfficeViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [officeMap, setOfficeMap] = useState<any>(null);
-  const [animationFrame, setAnimationFrame] = useState(0);
+  const officeMap = DEFAULT_OFFICE_MAP;
+  const [, setAnimationFrame] = useState(0);
   const [interpolatedPositions, setInterpolatedPositions] = useState<Map<string, Position>>(new Map());
 
   // Office dimensions (virtual coordinates)
   const OFFICE_WIDTH = 1200;
   const OFFICE_HEIGHT = 600;
 
-  // Load office map
-  useEffect(() => {
-    // In production, load from config/office map file
-    const defaultMap = {
-      width: OFFICE_WIDTH,
-      height: OFFICE_HEIGHT,
-      rooms: [
-        { id: 'desk-pm', name: 'PM Desk', bounds: { x: 80, y: 120, width: 80, height: 80 }, type: 'desk', color: '#ff6b6b', assignedAgents: ['pm-1'] },
-        { id: 'desk-se', name: 'SE Desk', bounds: { x: 280, y: 120, width: 80, height: 80 }, type: 'desk', color: '#4ecdc4', assignedAgents: ['se-1'] },
-        { id: 'desk-ux', name: 'UX Desk', bounds: { x: 480, y: 120, width: 80, height: 80 }, type: 'desk', color: '#ffe66d', assignedAgents: ['ux-1'] },
-        { id: 'desk-qa', name: 'QA Desk', bounds: { x: 680, y: 120, width: 80, height: 80 }, type: 'desk', color: '#95e1d3', assignedAgents: ['qa-1'] },
-        { id: 'desk-po', name: 'PO Desk', bounds: { x: 880, y: 120, width: 80, height: 80 }, type: 'desk', color: '#dda0dd', assignedAgents: ['po-1'] },
-        { id: 'meeting', name: 'Meeting Room', bounds: { x: 450, y: 250, width: 300, height: 120 }, type: 'meeting', color: '#f8b500', assignedAgents: [] },
-        { id: 'lounge', name: 'Break Room', bounds: { x: 400, y: 420, width: 400, height: 100 }, type: 'lounge', color: '#6c5ce7', assignedAgents: [] },
-        { id: 'server', name: 'Server Room', bounds: { x: 50, y: 450, width: 150, height: 80 }, type: 'server', color: '#e17055', assignedAgents: [] },
-        { id: 'whiteboard', name: 'Whiteboard', bounds: { x: 1000, y: 450, width: 150, height: 80 }, type: 'whiteboard', color: '#00cec9', assignedAgents: [] },
-      ],
-      walkableAreas: [
-        { x: 0, y: 220, width: 1200, height: 380 }, // Main floor
-        { x: 0, y: 120, width: 1200, height: 100 }, // Desk row
-      ],
-      spawnPoints: [
-        { x: 600, y: 550 }, // Main entrance
-      ],
-    };
-    setOfficeMap(defaultMap);
-  }, []);
 
   // Animate agent movement
   useEffect(() => {
@@ -128,7 +153,7 @@ export function OfficeView({ agents, config, currentProject }: OfficeViewProps) 
       
       // Draw walkable areas (subtle floor pattern)
       ctx.fillStyle = '#111827';
-      officeMap.walkableAreas.forEach((area: any) => {
+      officeMap.walkableAreas.forEach((area) => {
         ctx.fillRect(
           area.x * pixelScale,
           area.y * pixelScale,
@@ -138,7 +163,7 @@ export function OfficeView({ agents, config, currentProject }: OfficeViewProps) 
       });
       
       // Draw rooms
-      officeMap.rooms.forEach((room: any) => {
+      officeMap.rooms.forEach((room) => {
         const alpha = room.type === 'desk' ? 0.15 : 0.1;
         ctx.fillStyle = room.color + Math.floor(alpha * 255).toString(16).padStart(2, '0');
         ctx.fillRect(
@@ -176,37 +201,7 @@ export function OfficeView({ agents, config, currentProject }: OfficeViewProps) 
     drawBackground();
   }, [officeMap, config?.ui?.pixelScale, config?.ui?.showGrid]);
 
-  const drawDecorations = (ctx: CanvasRenderingContext2D, scale: number) => {
-    // Draw some pixel art decorations
-    ctx.fillStyle = '#1e2a3a';
-    
-    // Plants
-    const plants = [
-      { x: 20, y: 20, size: 20 },
-      { x: 1160, y: 20, size: 20 },
-      { x: 20, y: 560, size: 16 },
-      { x: 1160, y: 560, size: 16 },
-    ];
-    
-    plants.forEach(p => {
-      ctx.fillRect(p.x * scale, p.y * scale, p.size * scale, p.size * scale);
-      ctx.fillStyle = '#00ff88';
-      ctx.fillRect((p.x + 4) * scale, (p.y + 4) * scale, (p.size - 8) * scale, (p.size - 8) * scale);
-      ctx.fillStyle = '#1e2a3a';
-    });
-    
-    // Water cooler
-    ctx.fillStyle = '#00aaff';
-    ctx.fillRect(1000 * scale, 380 * scale, 20 * scale, 40 * scale);
-    ctx.fillStyle = '#0088cc';
-    ctx.fillRect(1004 * scale, 384 * scale, 12 * scale, 32 * scale);
-  };
 
-  // Calculate canvas display size
-  const containerWidth = 900; // Will be constrained by parent
-  const scale = Math.min(1, containerWidth / OFFICE_WIDTH);
-  const displayWidth = OFFICE_WIDTH * scale;
-  const displayHeight = OFFICE_HEIGHT * scale;
 
   return (
     <div className="office-view" style={{ width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: '20px', overflow: 'auto', background: '#0a0f1a' }}>

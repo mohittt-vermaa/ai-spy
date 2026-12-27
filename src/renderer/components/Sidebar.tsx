@@ -29,7 +29,7 @@ export function Sidebar({
   onLoadProject,
   onDeleteProject,
   onStartAgent,
-  onStopAgent
+  onStopAgent: _onStopAgent
 }: SidebarProps) {
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
 
@@ -47,10 +47,10 @@ export function Sidebar({
         transition: 'width 0.3s ease',
         overflow: 'hidden',
       }}>
-        {['agents', 'tasks', 'activity'].map(panel => (
+        {(['agents', 'tasks', 'activity'] as const).map(panel => (
           <button
             key={panel}
-            onClick={() => onPanelChange(panel as any)}
+            onClick={() => onPanelChange(panel)}
             className={`nav-button ${activePanel === panel ? 'active' : ''}`}
             style={{
               width: '40px',
@@ -236,11 +236,11 @@ export function Sidebar({
   );
 }
 
-function ProjectTasksView({ 
-  projects, 
-  currentProject, 
-  onLoadProject, 
-  onDeleteProject 
+function ProjectTasksView({
+  projects,
+  currentProject,
+  onLoadProject,
+  onDeleteProject: _onDeleteProject
 }: { 
   projects: Project[]; 
   currentProject: Project | null; 

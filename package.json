@@ -5,6 +5,26 @@
   "main": "dist/main/index.js",
   "author": "Mohit Verma <mohittt.verma@gmail.com>",
   "homepage": "https://github.com/mohittt-vermaa/ai-spy",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mohittt-vermaa/ai-spy.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mohittt-vermaa/ai-spy/issues"
+  },
+  "license": "MIT",
+  "keywords": [
+    "electron",
+    "react",
+    "vite",
+    "ai-agents",
+    "mission-control",
+    "capacitor"
+  ],
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=10"
+  },
   "scripts": {
     "dev": "concurrently \"npm run dev:renderer\" \"npm run dev:main\"",
     "dev:renderer": "vite",
@@ -14,9 +34,8 @@
     "build:main": "tsc -p tsconfig.main.json",
     "start": "electron .",
     "start:prod": "electron . --no-dev-server",
-    "lint": "eslint src --ext ts,tsx",
-    "typecheck": "tsc --noEmit",
-    "tauri": "tauri",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.main.json --noEmit",
     "capacitor:add": "cap add android",
     "capacitor:build": "cap build android",
     "capacitor:run": "cap run android",
@@ -27,35 +46,36 @@
     "capacitor:ios": "cap add ios",
     "capacitor:build:ios": "cap build ios",
     "capacitor:build:android": "cap build android",
-    "release": "gh release create v$npm_package_version dist/*.exe dist/*.dmg dist/*.AppImage dist/*.apk dist/*.ipa --title \"AI Spy v$npm_package_version\" --notes-file RELEASE_NOTES.md"
+    "release": "gh release create v$npm_package_version release/*.exe release/*.dmg release/*.AppImage release/*.apk release/*.ipa --title \"AI Spy v$npm_package_version\" --notes-file RELEASE_NOTES.md",
+    "check": "npm run lint && npm run typecheck && npm run build"
   },
   "dependencies": {
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "ws": "^8.16.0",
-    "uuid": "^9.0.0",
-    "chokidar": "^3.5.3",
-    "yargs": "^17.7.2"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
-    "@types/node": "^20.10.0",
-    "@types/react": "^18.2.0",
-    "@types/react-dom": "^18.2.0",
-    "@types/uuid": "^9.0.0",
-    "@types/ws": "^8.5.0",
-    "@types/yargs": "^17.0.0",
-    "@vitejs/plugin-react": "^4.2.0",
-    "concurrently": "^8.2.0",
-    "tsx": "^4.7.0",
-    "typescript": "^5.3.0",
-    "vite": "^5.0.0",
-    "electron": "^28.0.0",
-    "electron-builder": "^24.0.0",
-    "@capacitor/core": "^5.0.0",
-    "@capacitor/cli": "^5.0.0",
-    "@capacitor/android": "^5.0.0",
-    "@capacitor/ios": "^5.0.0",
-    "@electron/notarize": "^2.0.0"
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@electron/notarize": "^3.1.2",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.4.0",
+    "concurrently": "^10.1.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6"
   },
   "build": {
     "appId": "com.aispy.app",
@@ -73,11 +93,17 @@
       "target": [
         {
           "target": "dmg",
-          "arch": ["x64", "arm64"]
+          "arch": [
+            "x64",
+            "arm64"
+          ]
         },
         {
           "target": "zip",
-          "arch": ["x64", "arm64"]
+          "arch": [
+            "x64",
+            "arm64"
+          ]
         }
       ],
       "hardenedRuntime": true,
@@ -90,11 +116,17 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64", "ia32"]
+          "arch": [
+            "x64",
+            "ia32"
+          ]
         },
         {
           "target": "portable",
-          "arch": ["x64", "ia32"]
+          "arch": [
+            "x64",
+            "ia32"
+          ]
         }
       ],
       "requestedExecutionLevel": "asInvoker"
@@ -103,11 +135,17 @@
       "target": [
         {
           "target": "AppImage",
-          "arch": ["x64", "arm64"]
+          "arch": [
+            "x64",
+            "arm64"
+          ]
         },
         {
           "target": "deb",
-          "arch": ["x64", "arm64"]
+          "arch": [
+            "x64",
+            "arm64"
+          ]
         }
       ],
       "category": "Development"
